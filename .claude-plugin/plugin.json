@@ -1,6 +1,6 @@
 {
   "name": "quota-meter",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Keeps your 5-hour and weekly usage limits on screen, with countdowns and reminders so no bonus usage, credit or free reset expires unnoticed.",
   "author": {
     "name": "Lóránd Márton",

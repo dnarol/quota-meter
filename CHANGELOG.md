@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Privacy statement: says that your own `Notification` hooks receive the text of warnings and reminders.
+- Storage and notification code written more plainly, so it is easier to review. No change in behaviour.
+
 ## 0.1.1 (22 December 2026)
 
 - Fixed: updating a balance could move the end date of an official offer. The official date is now always kept.

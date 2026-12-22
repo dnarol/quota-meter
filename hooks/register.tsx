@@ -23,16 +23,28 @@ async function change<T>($: EngineInterface, key: string, fn: (old: T | undefine
   return false
 }
 
-const getUsage = async ($: EngineInterface) => ((await $.store.get('usage')) ?? {}) as Record<string, Usage>
-const getOffers = async ($: EngineInterface) => ((await $.store.get('offers')) ?? []) as Offer[]
-const getSettings = async ($: EngineInterface): Promise<Settings> => ({
-  ...DEFAULTS,
-  ...((await $.store.get('settings')) as Partial<Settings> | undefined),
-})
+async function getUsage($: EngineInterface): Promise<Record<string, Usage>> {
+  const held = await $.store.get('usage')
+  return (held ?? {}) as Record<string, Usage>
+}
+
+async function getOffers($: EngineInterface): Promise<Offer[]> {
+  const held = await $.store.get('offers')
+  return (held ?? []) as Offer[]
+}
+
+async function getSettings($: EngineInterface): Promise<Settings> {
+  const held = await $.store.get('settings')
+  return { ...DEFAULTS, ...(held as Partial<Settings> | undefined) }
+}
 
 async function tell($: EngineInterface, text: string): Promise<void> {
   $.ui.toast(text, { timeoutMs: 12_000 })
-  await $.ui.notify(text, { title: 'Quota meter' }).catch(() => undefined)
+  try {
+    await $.ui.notify(text, { title: 'Quota meter' })
+  } catch {
+    // No desktop notifications here; the toast above already said it.
+  }
 }
 
 /** Reads what every session shares and redraws this one. */

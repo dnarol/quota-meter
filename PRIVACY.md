@@ -17,6 +17,8 @@ It does not read your login, chats, files, memory or browser.
 
 Only on your computer, in the storage Claude Code gives to the plugin. There is no server, account, analytics or tracking, and the plugin makes no network requests.
 
+Warnings and reminders appear in Claude Code and as a notification from your own terminal. If you have set up your own `Notification` hooks in Claude Code, they receive that text too, and what they do with it is up to you.
+
 When you tell Claude about an offer, that message goes to Claude like any other message and is covered by [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy).
 
 ## How long it is kept
