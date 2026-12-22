@@ -1,0 +1,18 @@
+{
+  "name": "quota-meter",
+  "version": "0.1.0",
+  "description": "Live 5-hour and weekly usage bars in green, yellow, orange and red, with countdowns for bonus usage, credits and free resets.",
+  "author": {
+    "name": "Lóránd Márton",
+    "url": "https://lorandmarton.com"
+  },
+  "license": "MIT",
+  "keywords": [
+    "usage",
+    "quota",
+    "limits",
+    "status-line",
+    "meter"
+  ],
+  "types": "./types/index.d.ts"
+}

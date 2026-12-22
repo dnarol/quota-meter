@@ -1,0 +1,14 @@
+{
+  "name": "quota-meter",
+  "description": "Home of quota-meter, a live usage meter for Claude Code.",
+  "owner": {
+    "name": "Lóránd Márton"
+  },
+  "plugins": [
+    {
+      "name": "quota-meter",
+      "source": "./",
+      "description": "Live 5-hour and weekly usage bars in green, yellow, orange and red, with countdowns for bonus usage, credits and free resets."
+    }
+  ]
+}

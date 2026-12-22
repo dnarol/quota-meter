@@ -1,0 +1,106 @@
+# quota-meter
+
+**Never lose a Claude bonus or credit because you forgot it expires.**
+
+quota-meter is a Claude Code plugin that keeps your 5-hour and weekly limits on screen, next to countdowns for everything temporary: bonus usage, promotional credits and free limit resets.
+
+Developed by [Lóránd Márton](https://lorandmarton.com).
+
+```
+5h ██░░░░░░░░ 17% 3h 16m   week ████████░░ 81% Fri 06:00   2x 12d 18h   Free limit reset 3d 2h   Duet credit $210
+```
+
+## Why I built it
+
+Claude plans now come with more than a limit. In December 2026 one account could have doubled usage, a weekly credit and a one-time limit reset, each ending on a different day. The usage page shows them, but only when you remember to look.
+
+Most meters answer "how much have I used?". I also wanted to know "what am I about to lose?", without leaving the terminal and without giving another tool my login.
+
+## What it does
+
+- **Shows your limits as colored bars:** green below 25%, yellow below 50%, orange below 75%, red from there.
+- **Tells you your pace:** `/quota` says how far ahead of or behind an even pace you are, and how old each number is.
+- **Counts down temporary offers** and reminds you before they end.
+- **Learns new offers from plain language.** Tell Claude, and it records the offer:
+
+> I just got a $100 cloud credit that expires in 24 hours. Remind me every 4 hours.
+
+> My Duet credit is down to $210.
+
+## Install
+
+At the prompt of a Claude Code terminal session:
+
+```
+/plugin install quota-meter --marketplace dnarol/quota-meter
+```
+
+A short walkthrough opens the first time: when to warn you, 24-hour or 12-hour clock, and whether to track seasonal offers. Your time zone comes from your computer. Close it at any point and the defaults apply.
+
+## Use
+
+| Type | To |
+|---|---|
+| `/quota` | see details: reset times, pace, offers and how old each number is |
+| `/quota setup` | change your choices |
+| `/quota remove <name>` | drop an offer |
+
+## Seasonal offers
+
+- Official offers known to this version are listed in [`hooks/seasons.ts`](hooks/seasons.ts), each with its source. Setup asks whether your own Settings > Usage page shows each one, because offers differ by plan and account.
+- New offers arrive with plugin updates. The meter then tells you once, if you turned offers on. You can always add one yourself by telling Claude.
+- By default, reminders cover an offer's last two days. Ask for another rhythm for any single offer.
+
+## Privacy and cost
+
+- It makes no network requests and no model calls of its own, and it never reads your login, files or chats.
+- It keeps your choices, last percentages and offers in the plugin's own storage on your computer.
+- It adds one short tool description to Claude's context, so you can add offers by talking. Claude's replies when you do that count as normal usage.
+- It never claims or presses anything in your account, including a free reset.
+
+## Good to know
+
+- **Plans:** the bars need a plan with 5-hour and weekly limits. With an API key there is nothing to show, so the meter stays hidden.
+- **First reply:** Claude Code reports your limits with each reply, so a first session shows "waiting" until then. The numbers are shared between your sessions.
+- **Usage elsewhere:** use on claude.ai or another device shows up with your next Claude Code reply.
+- **Credit balances are typed, not read.** Claude Code does not provide them to plugins. `/quota` shows how old your figure is.
+- **Reminders need an open session.** Nothing runs while Claude Code is closed.
+- **Your own status line stays.** The meter adds a row under it in the terminal. In other Claude apps that load the plugin, it sits above the prompt.
+
+## How it works
+
+TypeScript, with no third-party runtime dependencies. The design choices that matter most:
+
+- **The model writes, the code decides.** Claude turns a sentence into a structured tool call. Plain code then checks every field and explains bad input instead of storing it. The tool tells Claude to ask for a missing amount or deadline, never to guess.
+- **Untrusted text stays harmless.** Control characters are stripped, so an offer's name cannot tamper with the terminal.
+- **Several sessions, one state.** Sessions share the same numbers, and versioned writes stop them from overwriting each other.
+- **Honest about age.** Every reading carries its time, so an old number is never presented as a live one.
+
+| File | Role |
+|---|---|
+| [`hooks/core.ts`](hooks/core.ts) | bars, pace, times and offer rules, with no side effects |
+| [`hooks/register.tsx`](hooks/register.tsx) | connects to Claude Code: display, command, tool, reminders |
+| [`hooks/seasons.ts`](hooks/seasons.ts) | the known official offers |
+| [`tests/`](tests) | automated tests for the rules and the display |
+
+## Develop
+
+```
+claude --plugin-dir .
+claude plugin test .
+claude plugin validate . --profile directory
+```
+
+To add an official offer, edit `hooks/seasons.ts` with a link to the Anthropic page and times in UTC.
+
+## About the developer
+
+I'm Lóránd Márton, a cinematographer working in feature films and commercials, and I build practical tools with large language models. I designed quota-meter around a problem from my own daily work and developed it with Claude Code.
+
+I'm open to freelance and permanent work on LLM tools and workflows: [lorandmarton.com](https://lorandmarton.com) · [LinkedIn](https://www.linkedin.com/in/dnarol)
+
+## License
+
+[MIT](LICENSE) © 2026 Lóránd Márton. You may use, change and share it, including commercially, as long as the copyright and license notice stay with it.
+
+quota-meter is an independent project. It is not made, endorsed or supported by Anthropic. Claude is a trademark of Anthropic.
