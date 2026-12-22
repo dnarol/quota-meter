@@ -60,6 +60,8 @@ A short walkthrough opens the first time: when to warn you, 24-hour or 12-hour c
 
 ## Good to know
 
+- **Systems:** it has no code tied to one operating system, so it should run wherever Claude Code does: macOS, Windows and Linux. So far it has been tested on Linux.
+- **Version:** the install command above needs Claude Code 2.1.275 or later. The plugin has been tested on 2.1.355.
 - **Plans:** the bars need a plan with 5-hour and weekly limits. With an API key there is nothing to show, so the meter stays hidden.
 - **First reply:** Claude Code reports your limits with each reply, so a first session shows "waiting" until then. The numbers are shared between your sessions.
 - **Usage elsewhere:** use on claude.ai or another device shows up with your next Claude Code reply.
