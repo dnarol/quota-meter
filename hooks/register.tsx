@@ -193,10 +193,10 @@ export const register: Register = on => {
       title: 'Quota meter offer',
       description:
         'Tracks a usage offer in the always-visible quota meter, with a countdown and reminders: bonus usage, a promotional credit, ' +
-        'a free limit reset. Use this, not a scheduled task, when the person gets one, reports a balance or wants a reminder about one. ' +
+        'a free limit reset. Use it when the person gets such an offer, reports its balance, wants a reminder before it ends, or has used it up. ' +
         'Record only what the person or an official Anthropic page says; ask for a missing amount or deadline, never guess. ' +
         'Fields left out of an update are kept. It changes the display only, never the account.',
-      // In the prompt from the start: behind a search, Claude reaches for its own scheduler instead.
+      // In the prompt from the start, so that Claude knows the meter can do this without searching for it.
       isDeferred: false,
       inputSchema: {
         type: 'object',
@@ -207,7 +207,7 @@ export const register: Register = on => {
           multiplier: { type: 'number', description: '2 for 2x usage' },
           total_usd: { type: 'number' },
           left_usd: { type: 'number', description: 'Dollars left, not dollars used' },
-          ends_at: { type: 'string', description: 'ISO 8601 with a time zone' },
+          ends_at: { type: 'string', description: 'ISO 8601 with a time zone. Only a date the person or an official page gave; leave it out when only the balance changes' },
           ends_in_hours: { type: 'number', description: 'Use this for "expires in 24 hours"' },
           renews_weekly: { type: 'boolean', description: 'The credit refills to total_usd at the weekly limit reset' },
           remind_every_hours: { type: 'number', description: 'Only if the person asked for a cadence. 0 for none' },
@@ -250,13 +250,18 @@ export const register: Register = on => {
     await change<Offer[]>($, 'offers', old => {
       const list = rollOffers(old ?? [], now)
       const had = find(list, String(input.name ?? ''))
-      const made = offerFrom(input, had, now, week)
+      // An official offer ends when Anthropic's page says so, whatever date came with a new balance.
+      const season = SEASONS.find(one => one.id === had?.id)
+      const isDateSent = (input.ends_at ?? input.ends_in_hours ?? null) !== null
+      const made = had && season
+        ? offerFrom({ ...input, ends_at: undefined, ends_in_hours: undefined }, { ...had, endsAt: season.endsAt }, now, week)
+        : offerFrom(input, had, now, week)
       if (typeof made === 'string') {
         answer = made
         return undefined
       }
       const offer = had ? { ...made, id: had.id, name: had.name } : made
-      answer = `Saved. ${describe(offer, now, hour12)}.`
+      answer = `Saved. ${describe(offer, now, hour12)}.${season && isDateSent ? ' The official end date was kept.' : ''}`
       return [...list.filter(one => one.id !== offer.id), offer]
     })
     await refresh($)

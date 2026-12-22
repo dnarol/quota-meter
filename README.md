@@ -1,12 +1,14 @@
 # quota-meter
 
+[![Install in Claude Code](docs/badge-install.svg)](#install) [![License: MIT](docs/badge-license.svg)](LICENSE) [![Network requests: none](docs/badge-privacy.svg)](PRIVACY.md)
+
 **Never lose a Claude bonus or credit because you forgot it expires.**
 
 quota-meter is a Claude Code plugin that keeps your 5-hour and weekly limits on screen, next to countdowns for everything temporary: bonus usage, promotional credits and free limit resets.
 
 Developed by [Lóránd Márton](https://lorandmarton.com).
 
-![The quota-meter row: 5-hour limit 30% used in yellow, weekly limit 83% used in red, then countdowns for 2x usage, a free limit reset and a Duet credit](docs/bars.png)
+![The quota-meter row: 5-hour limit 32% used in yellow, weekly limit 83% used in red, then countdowns for 2x usage, a free limit reset and a Duet credit with $332.20 left](docs/bars.png)
 
 ## Why I built it
 
@@ -24,6 +26,8 @@ Most meters answer "how much have I used?". I also wanted to know "what am I abo
 > I just got a $100 cloud credit that expires in 24 hours. Remind me every 4 hours.
 
 > My Duet credit is down to $210.
+
+> I used my cloud credit, take it off the meter.
 
 ## Install
 
@@ -47,7 +51,15 @@ A short walkthrough opens the first time: when to warn you, 24-hour or 12-hour c
 
 ## Seasonal offers
 
-- Official offers known to this version are listed in [`hooks/seasons.ts`](hooks/seasons.ts), each with its source. Setup asks whether your own Settings > Usage page shows each one, because offers differ by plan and account.
+These are the offers this version knows, with Anthropic's own page for each. Check there whether you qualify, because offers differ by plan, country and account.
+
+| Offer | Ends | Official page |
+|---|---|---|
+| Holiday 2x usage | 3 January 2027, 4:00 PM PT | [Holiday 2026 usage promotion](https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion) |
+| Free limit reset | 24 December 2026, 11:59 PM PT | [Holiday 2026 usage promotion](https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion) |
+| Claude Duet credit, $500 a week | 8 January 2027, 11:59 PM PT | [Claude Duet promotional credit](https://support.claude.com/en/articles/18709048-claude-duet-promotional-credit-december-offer) |
+
+- Setup asks whether your own Settings > Usage page shows each one, and tracks only those. The list lives in [`hooks/seasons.ts`](hooks/seasons.ts).
 - New offers arrive with plugin updates. The meter then tells you once, if you turned offers on. You can always add one yourself by telling Claude.
 - By default, reminders cover an offer's last two days. Ask for another rhythm for any single offer.
 
@@ -57,6 +69,8 @@ A short walkthrough opens the first time: when to warn you, 24-hour or 12-hour c
 - It keeps your choices, last percentages and offers in the plugin's own storage on your computer.
 - It adds one short tool description to Claude's context, so you can add offers by talking. Claude's replies when you do that count as normal usage.
 - It never claims or presses anything in your account, including a free reset.
+
+The full statement is in [PRIVACY.md](PRIVACY.md).
 
 ## Good to know
 
@@ -69,11 +83,25 @@ A short walkthrough opens the first time: when to warn you, 24-hour or 12-hour c
 - **Reminders need an open session.** Nothing runs while Claude Code is closed.
 - **Your own status line stays.** The meter adds a row under it in the terminal. In other Claude apps that load the plugin, it sits above the prompt.
 
+## Troubleshooting and support
+
+| You see | What to do |
+|---|---|
+| "waiting for the first reply" | Send Claude any message. The limits arrive with its reply. |
+| No bars at all | Check that your plan has 5-hour and weekly limits, then run `/quota`. |
+| A credit without an amount | Tell Claude your balance, for example "My Duet credit is down to $210". |
+| An old number | Send a message. `/quota` shows how old each reading is. |
+
+Questions and bugs: [open an issue](https://github.com/dnarol/quota-meter/issues). Security problems: see [SECURITY.md](SECURITY.md).
+
+To remove it, run `/plugin uninstall quota-meter`.
+
 ## How it works
 
 TypeScript, with no third-party runtime dependencies. The design choices that matter most:
 
 - **The model writes, the code decides.** Claude turns a sentence into a structured tool call. Plain code then checks every field and explains bad input instead of storing it. The tool tells Claude to ask for a missing amount or deadline, never to guess.
+- **Official dates are fixed.** Live testing showed Claude replacing a correct deadline with a guess while updating a balance. Known offers now keep the date from Anthropic's page, whatever the model sends, and a test covers it.
 - **Untrusted text stays harmless.** Control characters are stripped, so an offer's name cannot tamper with the terminal.
 - **Several sessions, one state.** Sessions share the same numbers, and versioned writes stop them from overwriting each other.
 - **Honest about age.** Every reading carries its time, so an old number is never presented as a live one.

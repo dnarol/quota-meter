@@ -1,7 +1,7 @@
 {
   "name": "quota-meter",
-  "version": "0.1.0",
-  "description": "Live 5-hour and weekly usage bars in green, yellow, orange and red, with countdowns for bonus usage, credits and free resets.",
+  "version": "0.1.1",
+  "description": "Keeps your 5-hour and weekly usage limits on screen, with countdowns and reminders so no bonus usage, credit or free reset expires unnoticed.",
   "author": {
     "name": "Lóránd Márton",
     "url": "https://lorandmarton.com"
@@ -14,5 +14,10 @@
     "status-line",
     "meter"
   ],
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "homepage": "https://github.com/dnarol/quota-meter",
+  "repository": "https://github.com/dnarol/quota-meter",
+  "documentationUrl": "https://github.com/dnarol/quota-meter#readme",
+  "supportUrl": "https://github.com/dnarol/quota-meter/issues",
+  "privacyPolicyUrl": "https://github.com/dnarol/quota-meter/blob/main/PRIVACY.md"
 }

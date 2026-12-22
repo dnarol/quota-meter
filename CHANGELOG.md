@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.1 (22 December 2026)
+
+- Fixed: updating a balance could move the end date of an official offer. The official date is now always kept.
+- Fixed blank lines between rows when the meter wraps in a narrow window.
+- Clearer description of the offer tool for Claude.
+- Added a privacy statement, security contact, troubleshooting, screenshots and links to the official offer pages.
+
+## 0.1.0 (22 December 2026)
+
+- First version: 5-hour and weekly bars, pace, offer countdowns, reminders and setup.

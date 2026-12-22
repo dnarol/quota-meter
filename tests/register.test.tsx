@@ -1,6 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
+import { SEASONS } from '../hooks/seasons'
+
 const NOW = Date.UTC(2026, 11, 22, 5)
 const HOUR = 3_600_000
 const iso = (ms: number) => new Date(ms).toISOString()
@@ -101,6 +103,18 @@ test('Claude can add an offer, reminders follow, then it goes', async ($, on) =>
   await clock.advance(HOUR)
   expect(told.length).toBe(1)
   expect((await $.command.run(run(''))).text?.includes('Cloud credit')).toBe(false)
+})
+
+test('a new balance never moves the end date of an official offer', async ($, on) => {
+  const season = SEASONS.find(one => one.id === 'duet-december-2026')!
+  const { isWeekly: _, ...duet } = season
+  world(on, { isWelcomed: true, seasons: SEASONS.map(one => one.id), offers: [{ ...duet, remindedAt: NOW, renewsAt: WEEK }] })
+  await $.session.start(START)
+  const guess = { tool: 'mcp__quota-meter__offer', action: 'set', name: 'Duet credit', left_usd: 210, ends_at: iso(season.endsAt - 8 * HOUR) }
+  const reply = JSON.stringify(await $.tool.run(guess as never))
+  expect(reply).toContain('$210 left of $500')
+  expect(reply).toContain('end date was kept')
+  expect((await $.command.run(run(''))).text).toContain('ends in 18d 2h') // the guess would say 17d 18h
 })
 
 test('a spare reset is mentioned with the warning, and can be removed', async ($, on) => {

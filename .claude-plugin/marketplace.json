@@ -8,7 +8,7 @@
     {
       "name": "quota-meter",
       "source": "./",
-      "description": "Live 5-hour and weekly usage bars in green, yellow, orange and red, with countdowns for bonus usage, credits and free resets."
+      "description": "Keeps your 5-hour and weekly usage limits on screen, with countdowns and reminders so no bonus usage, credit or free reset expires unnoticed."
     }
   ]
 }
