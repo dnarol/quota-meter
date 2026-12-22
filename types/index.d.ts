@@ -18,7 +18,6 @@ export type Offer = {
   renewsAt?: number
   remindHours?: number
   remindedAt?: number
-  url?: string
 }
 
 export type Settings = {
