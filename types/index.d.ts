@@ -14,7 +14,9 @@ export type Offer = {
   left?: number
   leftAt?: number
   endsAt?: number
-  /** Set for a credit that refills with the weekly limit. */
+  /** The credit refills to `total` at every weekly limit reset. */
+  isWeekly?: true
+  /** The next refill, once the weekly reset time is known. */
   renewsAt?: number
   remindHours?: number
   remindedAt?: number

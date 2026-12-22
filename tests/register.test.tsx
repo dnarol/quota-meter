@@ -145,3 +145,57 @@ test("keeps the person's own status line", async ($, on) => {
   expect(await line.find({ type: 'Text', text: /^mine$/ })).toBeDefined()
   expect(await line.find({ type: 'Text', text: /^11%$/ })).toBeDefined()
 })
+
+const offer = (input: Record<string, unknown>) => ({ tool: 'mcp__quota-meter__offer', action: 'set', ...input }) as never
+const quota = async ($: { command: { run: (e: never) => Promise<{ text?: string }> } }) => (await $.command.run(run(''))).text ?? ''
+
+test('a weekly credit confirmed before the first reply still refills at the weekly reset', async ($, on) => {
+  const { clock } = world(on, {}, ['90%', '18:30', 'Yes', 'Never', 'No', 'No', 'Yes'])
+  await $.session.start(START)
+  await clock.settle()
+  await $.tool.run(offer({ name: 'Duet credit', left_usd: 210 }))
+  await $.session.measure(measure([{ kind: 'seven_day', percentUsed: 80, resetsAt: iso(NOW + HOUR) }]))
+  expect(await quota($ as never)).toContain('$210 left of $500 as of 0m ago, renews in 1h 0m')
+  await clock.set(NOW + HOUR - 1000)
+  expect(await quota($ as never)).toContain('$210 left of $500')
+  await clock.set(NOW + HOUR + 60_000)
+  expect(await quota($ as never)).toContain('$500 left of $500')
+})
+
+test('changing only the reminder does not invent a balance', async ($, on) => {
+  const { clock } = world(on, {}, ['90%', '18:30', 'Yes', 'Never', 'No', 'No', 'Yes'])
+  await $.session.start(START)
+  await clock.settle()
+  await $.tool.run(offer({ name: 'Duet credit', remind_every_hours: 4 }))
+  expect(await quota($ as never)).toContain('balance not entered yet')
+})
+
+test('an official offer named another way is the same offer, with its official dates', async ($, on) => {
+  world(on)
+  await $.session.start(START)
+  await $.tool.run(offer({ name: 'Claude Duet credit', kind: 'credit', left_usd: 210 }))
+  await $.tool.run(offer({ name: 'duet credit', left_usd: 200 }))
+  const text = await quota($ as never)
+  expect(text).toContain('Duet credit, $200 left of $500')
+  expect(text).toContain('ends in 18d 2h')
+  expect(text.match(/Duet credit/gi)?.length).toBe(1)
+})
+
+test('a Duet credit stored by 0.1.3 without a refill date gets one', async ($, on) => {
+  world(on, {
+    isWelcomed: true,
+    usage: { seven_day: { percent: 80, resetsAt: NOW - HOUR, at: NOW - 9 * HOUR } },
+    offers: [{ id: 'duet-december-2026', name: 'Duet credit', kind: 'credit', total: 500, left: 20, leftAt: NOW - 9 * HOUR, endsAt: NOW + 400 * HOUR }],
+  })
+  await $.session.start(START)
+  expect(await quota($ as never)).toContain('$500 left of $500 as of 1h 0m ago, renews in 6d 23h')
+})
+
+test('after a reset it says so instead of claiming 0%', async ($, on) => {
+  world(on, { isWelcomed: true, usage: { five_hour: { percent: 17, resetsAt: NOW - HOUR, at: NOW - 3 * HOUR } } })
+  await $.session.start(START)
+  expect(await quota($ as never)).toContain('5h    has reset. The new figure comes with the next reply. Last read 3h 0m ago: 17%.')
+  const line = await $.ui.mount(LINE as never)
+  expect(await line.find({ type: 'Text', text: /^5h has reset$/ })).toBeDefined()
+  expect(await line.find({ type: 'Text', text: /%/ })).toBeUndefined()
+})

@@ -39,6 +39,15 @@ At the prompt of a Claude Code terminal session:
 
 A short walkthrough opens the first time: when to warn you, 24-hour or 12-hour clock, and whether to track seasonal offers. Your time zone comes from your computer. Close it at any point and the defaults apply.
 
+### Updates
+
+Claude Code does not update plugins from independent marketplaces by itself unless you allow it. To allow it, run `/plugin`, open **Marketplaces**, choose `quota-meter` and turn auto-update on. To update once, run this in a shell and start a new session:
+
+```
+claude plugin marketplace update quota-meter
+claude plugin update quota-meter@quota-meter
+```
+
 ## Use
 
 | Type | To |
@@ -60,7 +69,8 @@ These are the offers this version knows, with Anthropic's own page for each. Che
 | Claude Duet credit, $500 a week | 8 January 2027, 11:59 PM PT | [Claude Duet promotional credit](https://support.claude.com/en/articles/18709048-claude-duet-promotional-credit-december-offer) |
 
 - Setup asks whether your own Settings > Usage page shows each one, and tracks only those. The list lives in [`hooks/seasons.ts`](hooks/seasons.ts).
-- New offers arrive with plugin updates. The meter then tells you once, if you turned offers on. You can always add one yourself by telling Claude.
+- New official offers come with [plugin updates](#updates). The meter then tells you once, if you turned offers on. You can always add one yourself by telling Claude.
+- A weekly credit refills on the meter at your weekly limit reset. The new amount is the full credit until you report a balance.
 - By default, reminders cover an offer's last two days. Ask for another rhythm for any single offer.
 
 ## Privacy and cost
@@ -90,6 +100,7 @@ The full statement is in [PRIVACY.md](PRIVACY.md).
 | "waiting for the first reply" | Send Claude any message. The limits arrive with its reply. |
 | No bars at all | Check that your plan has 5-hour and weekly limits, then run `/quota`. |
 | A credit without an amount | Tell Claude your balance, for example "My Duet credit is down to $210". |
+| "has reset" | A new window began. Its figure arrives with Claude's next reply. |
 | An old number | Send a message. `/quota` shows how old each reading is. |
 
 Questions and bugs: [open an issue](https://github.com/dnarol/quota-meter/issues). Security problems: see [SECURITY.md](SECURITY.md).

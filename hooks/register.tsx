@@ -3,10 +3,10 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Offer, Settings, Usage, View } from '../types'
 import {
-  bar, clock, colorOf, DAY, DEFAULTS, dollars, isReminderDue, LABELS, MINUTE, offerFrom, offerText, ORDER, pace,
-  percentNow, rollOffers, span, WEEK,
+  bar, clock, colorOf, DAY, DEFAULTS, dollars, isOutdated, isReminderDue, LABELS, MINUTE, nameKey, offerFrom, offerText, ORDER, pace,
+  rollOffers, span,
 } from './core'
-import { SEASONS } from './seasons'
+import { offerOf, seasonNamed, SEASONS, withWeekly } from './seasons'
 
 const EMPTY: View = { now: 0, usage: {}, offers: [], settings: DEFAULTS, hasNoLimits: false }
 const view = atom({ plugin: 'quota-meter', key: 'view' } as const, EMPTY, { shape: 'view-1' })
@@ -32,6 +32,11 @@ async function getOffers($: EngineInterface): Promise<Offer[]> {
   return (held ?? []) as Offer[]
 }
 
+/** The offers as they stand now: ended ones gone, weekly credits refilled. */
+function current(offers: readonly Offer[], usage: Record<string, Usage>, now: number): Offer[] {
+  return rollOffers(withWeekly(offers), now, usage.seven_day?.resetsAt ?? null)
+}
+
 async function getSettings($: EngineInterface): Promise<Settings> {
   const held = await $.store.get('settings')
   return { ...DEFAULTS, ...(held as Partial<Settings> | undefined) }
@@ -44,18 +49,19 @@ function tell($: EngineInterface, text: string): void {
 /** Reads what every session shares and redraws this one. */
 async function refresh($: EngineInterface): Promise<void> {
   const [now, usage, offers, settings] = await Promise.all([$.clock.now(), getUsage($), getOffers($), getSettings($)])
-  await update($, view, old => ({ ...old, now, usage, offers: rollOffers(offers, now), settings }))
+  await update($, view, old => ({ ...old, now, usage, offers: current(offers, usage, now), settings }))
 }
 
 /** The once-a-minute round: weekly refills, ended offers, reminders, redraw. */
 async function round($: EngineInterface): Promise<void> {
   const now = await $.clock.now()
   const settings = await getSettings($)
+  const usage = await getUsage($)
   const due: Offer[] = []
   await change($, 'offers', (old: Offer[] | undefined) => {
     if (!old?.length) return undefined
     due.length = 0
-    const next = rollOffers(old, now).map(offer => {
+    const next = current(old, usage, now).map(offer => {
       if (!isReminderDue(offer, settings, now)) return offer
       due.push(offer)
       return { ...offer, remindedAt: now }
@@ -142,19 +148,15 @@ async function setup($: EngineInterface): Promise<string> {
 /** Asks about each current official offer, since plans and accounts differ. */
 async function askSeasons($: EngineInterface): Promise<void> {
   const now = await $.clock.now()
-  const week = (await getUsage($)).seven_day?.resetsAt ?? null
   for (const season of SEASONS.filter(one => one.endsAt > now)) {
     const answer = await $.ui.ask(`Does your Settings > Usage page show this offer: ${season.name}?`, {
       header: 'Offer', options: ['Yes', 'No'],
     })
-    const { isWeekly, ...offer } = season
     await change($, 'offers', (old: Offer[] | undefined) => {
       const others = (old ?? []).filter(one => one.id !== season.id)
       if (answer !== 'Yes') return others
       const had = old?.find(one => one.id === season.id)
-      let renewsAt = had?.renewsAt ?? (isWeekly ? (week ?? undefined) : undefined)
-      while (renewsAt !== undefined && renewsAt <= now) renewsAt += WEEK
-      return [...others, { ...had, ...offer, remindedAt: now, ...(renewsAt === undefined ? {} : { renewsAt }) }]
+      return [...others, { ...had, ...offerOf(season, now) }]
     })
   }
   await $.store.set('seasons', SEASONS.map(one => one.id))
@@ -175,9 +177,13 @@ function details(v: View): string {
   for (const kind of ORDER) {
     const usage = v.usage[kind]
     if (!usage) continue
-    const percent = percentNow(usage, now)
+    if (isOutdated(usage, now)) {
+      lines.push(`${(LABELS[kind] ?? kind).padEnd(5)} has reset. The new figure comes with the next reply. Last read ${span(now - usage.at)} ago: ${Math.round(usage.percent)}%.`)
+      continue
+    }
+    const { percent } = usage
     const { full, empty } = bar(percent, 20)
-    const resets = usage.resetsAt === null ? '' : usage.resetsAt <= now ? ', window has reset'
+    const resets = usage.resetsAt === null ? ''
       : `, resets ${clock(usage.resetsAt, now, settings.hour12)} (in ${span(usage.resetsAt - now)})`
     const p = pace(kind, usage, now)
     const pacing = p === null ? '' : p > 0 ? `, ${p} points ahead of an even pace` : p < 0 ? `, ${-p} points below an even pace` : ', on an even pace'
@@ -249,12 +255,15 @@ export const register: Register = on => {
     const input = fieldsOf(e)
     if (input.action === 'remove') return { result: await remove($, String(input.name ?? '')) }
     const now = await $.clock.now()
-    const week = (await getUsage($)).seven_day?.resetsAt ?? null
+    const usage = await getUsage($)
+    const week = usage.seven_day?.resetsAt ?? null
     const { hour12 } = await getSettings($)
     let answer = 'Another session was writing at the same time. Try again.'
     await change($, 'offers', (old: Offer[] | undefined) => {
-      const list = rollOffers(old ?? [], now)
-      const had = find(list, String(input.name ?? ''))
+      const list = current(old ?? [], usage, now)
+      const name = String(input.name ?? '')
+      const named = seasonNamed(name, now)
+      const had = find(list, name) ?? list.find(one => one.id === named?.id) ?? (named && offerOf(named, now))
       // An official offer ends when Anthropic's page says so, whatever date came with a new balance.
       const season = SEASONS.find(one => one.id === had?.id)
       const isDateSent = (input.ends_at ?? input.ends_in_hours ?? null) !== null
@@ -300,8 +309,8 @@ function fieldsOf(call: object): Record<string, unknown> {
 }
 
 function find(offers: readonly Offer[], name: string): Offer | undefined {
-  const wanted = name.trim().toLowerCase()
-  return offers.find(one => one.name.toLowerCase() === wanted || one.id === wanted)
+  const wanted = nameKey(name)
+  return offers.find(one => nameKey(one.name) === wanted || one.id === wanted)
 }
 
 async function remove($: EngineInterface, name: string): Promise<string> {
@@ -338,10 +347,11 @@ async function draw($: EngineInterface, e: Parameters<EngineInterface['ui']['res
   const cells = columns >= 100 ? 10 : columns >= 70 ? 5 : 0
   const parts = kinds.map(kind => {
     const usage = v.usage[kind] as Usage
-    const percent = percentNow(usage, v.now)
+    if (isOutdated(usage, v.now)) return <Text dimColor wrap="truncate-end">{LABELS[kind] ?? kind} has reset</Text>
+    const { percent } = usage
     const { full, empty } = bar(percent, Math.max(cells, 1))
     const color = colorOf(percent)
-    const left = usage.resetsAt === null || usage.resetsAt <= v.now ? ''
+    const left = usage.resetsAt === null ? ''
       : usage.resetsAt - v.now < DAY ? ` ${span(usage.resetsAt - v.now)}` : ` ${clock(usage.resetsAt, v.now, v.settings.hour12)}`
     return (
       <Text wrap="truncate-end">

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { bar, clock, colorOf, DAY, DEFAULTS, HOUR, isReminderDue, offerFrom, offerText, pace, percentNow, rollOffers, span, WEEK } from '../hooks/core'
+import { bar, clock, colorOf, DAY, DEFAULTS, HOUR, isOutdated, isReminderDue, offerFrom, offerText, pace, rollOffers, span, WEEK } from '../hooks/core'
 import type { Offer } from '../types'
 
 const NOW = Date.UTC(2027, 1, 1, 12)
@@ -17,9 +17,10 @@ describe('the bars', () => {
     expect(bar(99, 10).full.length).toBe(9)
     expect(bar(130, 10)).toEqual({ full: '█'.repeat(10), empty: '' })
   })
-  test('start again once the window has reset', () => {
-    expect(percentNow({ percent: 80, resetsAt: NOW, at: 0 }, NOW - 1)).toBe(80)
-    expect(percentNow({ percent: 80, resetsAt: NOW, at: 0 }, NOW)).toBe(0)
+  test('are outdated once the window has reset', () => {
+    expect(isOutdated({ percent: 80, resetsAt: NOW, at: 0 }, NOW - 1)).toBe(false)
+    expect(isOutdated({ percent: 80, resetsAt: NOW, at: 0 }, NOW)).toBe(true)
+    expect(isOutdated({ percent: 80, resetsAt: null, at: 0 }, NOW)).toBe(false)
   })
   test('know the pace', () => {
     expect(pace('five_hour', { percent: 60, resetsAt: NOW + 2.5 * HOUR, at: NOW }, NOW)).toBe(10)
@@ -56,7 +57,10 @@ describe('offers', () => {
       { name: 'x', ends_at: 'soonZ' }, { name: 'x', ends_in_hours: -1 }, { name: 'x', ends_at: '2020-01-01T00:00:00Z' },
       { name: 'x', kind: 'credit', total_usd: 5, left_usd: 6 }, { name: 'x', renews_weekly: true }, { name: 'x', total_usd: '5' },
     ]) expect(typeof make(bad)).toBe('string')
-    expect(typeof make({ name: 'x', total_usd: 5, renews_weekly: true }, undefined, null)).toBe('string')
+    // Without a known weekly reset the credit is kept, and its refill date follows later.
+    const early = make({ name: 'x', kind: 'credit', total_usd: 5, renews_weekly: true }, undefined, null) as Offer
+    expect([early.isWeekly, early.renewsAt]).toEqual([true, undefined])
+    expect(rollOffers([early], NOW, NOW + DAY)[0]?.renewsAt).toBe(NOW + DAY)
   })
   test('a weekly credit refills, an ended offer goes', () => {
     const credit = make({ name: 'Duet', kind: 'credit', total_usd: 500, left_usd: 20, renews_weekly: true }) as Offer
