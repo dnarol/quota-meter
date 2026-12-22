@@ -43,9 +43,9 @@ export const LABELS: Record<string, string> = { five_hour: '5h', seven_day: 'wee
 export const ORDER = ['five_hour', 'seven_day', 'spend_limit']
 const LENGTH: Record<string, number> = { five_hour: 5 * HOUR, seven_day: WEEK }
 
-/** A window whose reset time has passed starts again from zero. */
-export function percentNow(usage: Usage, now: number): number {
-  return usage.resetsAt !== null && now >= usage.resetsAt ? 0 : usage.percent
+/** True once a window has reset since it was read. How much of the new one is used is then unknown, not zero. */
+export function isOutdated(usage: Usage, now: number): boolean {
+  return usage.resetsAt !== null && now >= usage.resetsAt
 }
 
 /** Points ahead (+) or behind (-) of using the window at an even pace. */
@@ -56,15 +56,22 @@ export function pace(kind: string, usage: Usage, now: number): number | null {
   return Math.round(usage.percent - gone * 100)
 }
 
-/** Drops ended offers and refills weekly credits whose renewal time has passed. */
-export function rollOffers(offers: readonly Offer[], now: number): Offer[] {
+/**
+ * Drops ended offers and refills weekly credits. The refill follows the weekly limit's own reset time, which can
+ * become known only after the offer was added: setup runs before the first reply.
+ */
+export function rollOffers(offers: readonly Offer[], now: number, weekResetsAt: number | null = null): Offer[] {
   return offers
     .filter(offer => offer.endsAt === undefined || offer.endsAt > now)
     .map(offer => {
-      if (offer.renewsAt === undefined || offer.renewsAt > now) return offer
-      const weeks = Math.floor((now - offer.renewsAt) / WEEK) + 1
-      const renewed = offer.renewsAt + (weeks - 1) * WEEK
-      return { ...offer, left: offer.total, leftAt: renewed, renewsAt: offer.renewsAt + weeks * WEEK }
+      if (!offer.isWeekly && offer.renewsAt === undefined) return offer
+      let renewsAt = weekResetsAt ?? offer.renewsAt
+      if (renewsAt === undefined) return offer
+      while (renewsAt <= now) renewsAt += WEEK
+      const weekStart = renewsAt - WEEK
+      const isOldWeek = offer.left !== undefined && (offer.leftAt ?? now) < weekStart
+      if (isOldWeek) return { ...offer, renewsAt, left: offer.total, leftAt: weekStart }
+      return renewsAt === offer.renewsAt ? offer : { ...offer, renewsAt }
     })
 }
 
@@ -90,6 +97,11 @@ export function offerText(offer: Offer, now: number): string {
 
 export function dollars(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2)
+}
+
+/** How names are compared: "Claude Duet credit" and "duet credit" are one offer. */
+export function nameKey(name: string): string {
+  return name.trim().toLowerCase().replace(/^(anthropic|claude)\s+/, '')
 }
 
 export function slug(name: string): string {
@@ -136,17 +148,13 @@ export function offerFrom(
   const multiplier = fields.multiplier ?? old?.multiplier
   if (kind === 'multiplier' && !multiplier) return 'A multiplier offer needs multiplier, for example 2.'
   const total = fields.total_usd ?? old?.total
-  const left = fields.left_usd ?? old?.left ?? (kind === 'credit' ? total : undefined)
+  // A new credit starts full. An existing one without a balance stays without: a full one would be made up.
+  const isNewAmount = old === undefined || fields.total_usd !== undefined
+  const left = fields.left_usd ?? old?.left ?? (kind === 'credit' && isNewAmount ? total : undefined)
   if (total !== undefined && left !== undefined && left > total) return 'left_usd cannot be more than total_usd.'
 
-  let renewsAt = old?.renewsAt
-  if (input.renews_weekly === false) renewsAt = undefined
-  if (input.renews_weekly === true) {
-    if (total === undefined) return 'A credit that renews weekly needs total_usd.'
-    if (weekResetsAt === null) return 'The weekly reset time is not known yet. Try again after the next reply.'
-    renewsAt = weekResetsAt
-    while (renewsAt <= now) renewsAt += WEEK
-  }
+  const isWeekly = typeof input.renews_weekly === 'boolean' ? input.renews_weekly : old?.isWeekly === true || old?.renewsAt !== undefined
+  if (isWeekly && total === undefined) return 'A credit that renews weekly needs total_usd.'
   const isBalanceNew = fields.left_usd !== undefined || old?.left !== left
   const offer: Offer = { id, name, kind }
   if (multiplier !== undefined) offer.multiplier = multiplier
@@ -156,10 +164,13 @@ export function offerFrom(
     offer.leftAt = isBalanceNew ? now : (old?.leftAt ?? now)
   }
   if (endsAt !== undefined) offer.endsAt = endsAt
-  if (renewsAt !== undefined) offer.renewsAt = renewsAt
+  if (isWeekly) {
+    offer.isWeekly = true
+    if (old?.renewsAt !== undefined) offer.renewsAt = old.renewsAt
+  }
   const remindHours = fields.remind_every_hours ?? old?.remindHours
   if (remindHours !== undefined) offer.remindHours = remindHours
   // Counting from now: adding an offer is not itself a reason to be reminded of it.
   offer.remindedAt = old?.remindedAt ?? now
-  return offer
+  return rollOffers([offer], now, weekResetsAt)[0] ?? offer
 }
