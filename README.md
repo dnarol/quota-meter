@@ -1,6 +1,6 @@
 # quota-meter
 
-[![Install in Claude Code](docs/badge-install.svg)](#install) [![License: MIT](docs/badge-license.svg)](LICENSE) [![Network requests: none](docs/badge-privacy.svg)](PRIVACY.md)
+[![Install in Claude Code](docs/badge-install.svg)](#install) [![License: MIT](docs/badge-license.svg)](LICENSE) [![Network requests: none](docs/badge-privacy.svg)](PRIVACY.md) [![Tests](https://github.com/dnarol/quota-meter/actions/workflows/test.yml/badge.svg)](https://github.com/dnarol/quota-meter/actions/workflows/test.yml)
 
 **Never lose a Claude bonus or credit because you forgot it expires.**
 
@@ -74,7 +74,7 @@ The full statement is in [PRIVACY.md](PRIVACY.md).
 
 ## Good to know
 
-- **Systems:** it has no code tied to one operating system, so it should run wherever Claude Code does: macOS, Windows and Linux. So far it has been tested on Linux.
+- **Systems:** macOS, Windows and Linux. The automated tests run on all three; daily use so far has been on Linux.
 - **Version:** the install command above needs Claude Code 2.1.275 or later. The plugin has been tested on 2.1.355.
 - **Plans:** the bars need a plan with 5-hour and weekly limits. With an API key there is nothing to show, so the meter stays hidden.
 - **First reply:** Claude Code reports your limits with each reply, so a first session shows "waiting" until then. The numbers are shared between your sessions.
