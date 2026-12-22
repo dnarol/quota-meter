@@ -8,7 +8,6 @@ import {
 } from './core'
 import { SEASONS } from './seasons'
 
-const TOOL = 'mcp__quota-meter__offer'
 const EMPTY: View = { now: 0, usage: {}, offers: [], settings: DEFAULTS, hasNoLimits: false }
 const view = atom({ plugin: 'quota-meter', key: 'view' } as const, EMPTY, { shape: 'view-1' })
 
@@ -38,13 +37,8 @@ async function getSettings($: EngineInterface): Promise<Settings> {
   return { ...DEFAULTS, ...(held as Partial<Settings> | undefined) }
 }
 
-async function tell($: EngineInterface, text: string): Promise<void> {
+function tell($: EngineInterface, text: string): void {
   $.ui.toast(text, { timeoutMs: 12_000 })
-  try {
-    await $.ui.notify(text, { title: 'Quota meter' })
-  } catch {
-    // No desktop notifications here; the toast above already said it.
-  }
 }
 
 /** Reads what every session shares and redraws this one. */
@@ -58,7 +52,7 @@ async function round($: EngineInterface): Promise<void> {
   const now = await $.clock.now()
   const settings = await getSettings($)
   const due: Offer[] = []
-  await change<Offer[]>($, 'offers', old => {
+  await change($, 'offers', (old: Offer[] | undefined) => {
     if (!old?.length) return undefined
     due.length = 0
     const next = rollOffers(old, now).map(offer => {
@@ -71,7 +65,7 @@ async function round($: EngineInterface): Promise<void> {
     if (!isSet) due.length = 0
   })
   for (const offer of due) {
-    await tell($, `${offer.name} ends in ${span((offer.endsAt ?? now) - now)}.`)
+    tell($, `${offer.name} ends in ${span((offer.endsAt ?? now) - now)}.`)
   }
   await refresh($)
 }
@@ -79,7 +73,7 @@ async function round($: EngineInterface): Promise<void> {
 /** Saves the figures a reply just brought and warns once per window. */
 async function measured($: EngineInterface, limits: readonly { kind: string; percentUsed: number; resetsAt?: string }[]) {
   const now = await $.clock.now()
-  await change<Record<string, Usage>>($, 'usage', old => {
+  await change($, 'usage', (old: Record<string, Usage> | undefined) => {
     const next = { ...old }
     for (const limit of limits) {
       const resetsAt = limit.resetsAt === undefined ? NaN : Date.parse(limit.resetsAt)
@@ -89,7 +83,7 @@ async function measured($: EngineInterface, limits: readonly { kind: string; per
   })
   const { alertAt } = await getSettings($)
   const crossed: string[] = []
-  await change<Record<string, number>>($, 'alerted', old => {
+  await change($, 'alerted', (old: Record<string, number> | undefined) => {
     crossed.length = 0
     const next = { ...old }
     for (const limit of limits) {
@@ -109,7 +103,7 @@ async function measured($: EngineInterface, limits: readonly { kind: string; per
   })
   if (crossed.length > 0) {
     const hasReset = rollOffers(await getOffers($), now).some(offer => offer.kind === 'reset')
-    await tell($, `${crossed.join(', ')}.${hasReset ? ' You still have a free reset: Settings > Usage.' : ''}`)
+    tell($, `${crossed.join(', ')}.${hasReset ? ' You still have a free reset: Settings > Usage.' : ''}`)
   }
   await refresh($)
 }
@@ -154,7 +148,7 @@ async function askSeasons($: EngineInterface): Promise<void> {
       header: 'Offer', options: ['Yes', 'No'],
     })
     const { isWeekly, ...offer } = season
-    await change<Offer[]>($, 'offers', old => {
+    await change($, 'offers', (old: Offer[] | undefined) => {
       const others = (old ?? []).filter(one => one.id !== season.id)
       if (answer !== 'Yes') return others
       const had = old?.find(one => one.id === season.id)
@@ -223,7 +217,6 @@ export const register: Register = on => {
           ends_in_hours: { type: 'number', description: 'Use this for "expires in 24 hours"' },
           renews_weekly: { type: 'boolean', description: 'The credit refills to total_usd at the weekly limit reset' },
           remind_every_hours: { type: 'number', description: 'Only if the person asked for a cadence. 0 for none' },
-          url: { type: 'string', description: 'The official page, if one was read' },
         },
         required: ['action', 'name'],
       },
@@ -252,14 +245,14 @@ export const register: Register = on => {
     return { text: details(await read($, view)), isTextDisplayOnly: true }
   })
 
-  on('tool.run', { tool: TOOL }, async ($, e) => {
+  on('tool.run', { tool: 'mcp__quota-meter__offer' }, async ($, e) => {
     const input = e as unknown as Record<string, unknown>
     if (input.action === 'remove') return { result: await remove($, String(input.name ?? '')) }
     const now = await $.clock.now()
     const week = (await getUsage($)).seven_day?.resetsAt ?? null
     const { hour12 } = await getSettings($)
     let answer = 'Another session was writing at the same time. Try again.'
-    await change<Offer[]>($, 'offers', old => {
+    await change($, 'offers', (old: Offer[] | undefined) => {
       const list = rollOffers(old ?? [], now)
       const had = find(list, String(input.name ?? ''))
       // An official offer ends when Anthropic's page says so, whatever date came with a new balance.
@@ -307,7 +300,7 @@ function find(offers: readonly Offer[], name: string): Offer | undefined {
 }
 
 async function remove($: EngineInterface, name: string): Promise<string> {
-  const isSet = await change<Offer[]>($, 'offers', old => {
+  const isSet = await change($, 'offers', (old: Offer[] | undefined) => {
     const hit = find(old ?? [], name)
     return hit && old?.filter(one => one.id !== hit.id)
   })
@@ -318,7 +311,7 @@ async function remove($: EngineInterface, name: string): Promise<string> {
 
 /** First run: the walkthrough, once per computer. After an update: say when there are new official offers. */
 async function welcome($: EngineInterface): Promise<void> {
-  if (await change<boolean>($, 'isWelcomed', old => (old ? undefined : true))) {
+  if (await change($, 'isWelcomed', (old: boolean | undefined) => (old ? undefined : true))) {
     $.ui.toast(await setup($), { timeoutMs: 12_000 })
     return
   }
@@ -328,7 +321,7 @@ async function welcome($: EngineInterface): Promise<void> {
   const fresh = SEASONS.filter(one => one.endsAt > now && !known.includes(one.id))
   if (fresh.length === 0) return
   await $.store.set('seasons', SEASONS.map(one => one.id))
-  await tell($, `New official offer: ${fresh.map(one => one.name).join(', ')}. Run /quota setup to track it.`)
+  tell($, `New official offer: ${fresh.map(one => one.name).join(', ')}. Run /quota setup to track it.`)
 }
 
 async function draw($: EngineInterface, e: Parameters<EngineInterface['ui']['resolve']>[0], columns: number) {

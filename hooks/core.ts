@@ -109,16 +109,16 @@ export function offerFrom(
   const name = typeof input.name === 'string' ? clean(input.name).slice(0, 40) : ''
   const id = slug(name)
   if (!id) return 'Give the offer a name with letters or digits.'
-  const num = (key: string): number | undefined | string => {
-    const v = input[key]
+  const num = (field: string): number | undefined | string => {
+    const v = input[field]
     if (v === undefined || v === null) return undefined
-    return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : `${key} must be a number of 0 or more.`
+    return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : `${field} must be a number of 0 or more.`
   }
   const fields: Record<string, number | undefined> = {}
-  for (const key of ['multiplier', 'total_usd', 'left_usd', 'ends_in_hours', 'remind_every_hours']) {
-    const v = num(key)
+  for (const field of ['multiplier', 'total_usd', 'left_usd', 'ends_in_hours', 'remind_every_hours']) {
+    const v = num(field)
     if (typeof v === 'string') return v
-    fields[key] = v
+    fields[field] = v
   }
   const kind = (input.kind ?? old?.kind ?? 'other') as OfferKind
   if (!KINDS.includes(kind)) return `kind must be one of ${KINDS.join(', ')}.`
@@ -161,7 +161,5 @@ export function offerFrom(
   if (remindHours !== undefined) offer.remindHours = remindHours
   // Counting from now: adding an offer is not itself a reason to be reminded of it.
   offer.remindedAt = old?.remindedAt ?? now
-  const url = typeof input.url === 'string' && /^https:\/\/\S+$/.test(input.url) ? input.url : old?.url
-  if (url !== undefined) offer.url = url
   return offer
 }

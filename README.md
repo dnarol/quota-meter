@@ -123,6 +123,18 @@ claude plugin validate . --profile directory
 
 To add an official offer, edit `hooks/seasons.ts` with a link to the Anthropic page and times in UTC.
 
+### What it connects to
+
+It sends nothing: no network requests, no files read, no programs run. It handles only these Claude Code events:
+
+| Event | What the plugin does |
+|---|---|
+| Session start | adds `/quota` and its own `offer` tool, and starts a once-a-minute refresh |
+| Usage update | saves the limit percentages and reset times |
+| `/quota` | answers its own command, and no other |
+| `offer` tool | answers calls to its own tool, and no other |
+| Status line and the area above the prompt | draws the bars |
+
 ## About the developer
 
 **LLM tools and workflows, built by a working cinematographer.**
