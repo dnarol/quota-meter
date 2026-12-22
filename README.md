@@ -6,9 +6,7 @@ quota-meter is a Claude Code plugin that keeps your 5-hour and weekly limits on 
 
 Developed by [Lóránd Márton](https://lorandmarton.com).
 
-```
-5h ██░░░░░░░░ 17% 3h 16m   week ████████░░ 81% Fri 06:00   2x 12d 18h   Free limit reset 3d 2h   Duet credit $210
-```
+![The quota-meter row: 5-hour limit 30% used in yellow, weekly limit 83% used in red, then countdowns for 2x usage, a free limit reset and a Duet credit](docs/bars.png)
 
 ## Why I built it
 
@@ -44,6 +42,8 @@ A short walkthrough opens the first time: when to warn you, 24-hour or 12-hour c
 | `/quota` | see details: reset times, pace, offers and how old each number is |
 | `/quota setup` | change your choices |
 | `/quota remove <name>` | drop an offer |
+
+![The /quota command lists reset times, pace, each offer with its end date, and how old each number is](docs/quota.png)
 
 ## Seasonal offers
 
