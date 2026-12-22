@@ -246,7 +246,7 @@ export const register: Register = on => {
   })
 
   on('tool.run', { tool: 'mcp__quota-meter__offer' }, async ($, e) => {
-    const input = e as unknown as Record<string, unknown>
+    const input = fieldsOf(e)
     if (input.action === 'remove') return { result: await remove($, String(input.name ?? '')) }
     const now = await $.clock.now()
     const week = (await getUsage($)).seven_day?.resetsAt ?? null
@@ -292,6 +292,11 @@ export const register: Register = on => {
     if (e.surface === 'terminal' || e.props.hasSurvey) return next(e)
     return (await draw($, e, e.props.bodyColumns)) ?? next(e)
   })
+}
+
+/** The tool's arguments, which arrive as fields of the event. */
+function fieldsOf(call: object): Record<string, unknown> {
+  return { ...call }
 }
 
 function find(offers: readonly Offer[], name: string): Offer | undefined {
