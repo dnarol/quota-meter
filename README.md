@@ -95,9 +95,13 @@ To add an official offer, edit `hooks/seasons.ts` with a link to the Anthropic p
 
 ## About the developer
 
-I'm Lóránd Márton, a cinematographer working in feature films and commercials, and I build practical tools with large language models. I designed quota-meter around a problem from my own daily work and developed it with Claude Code.
+**LLM tools and workflows, built by a working cinematographer.**
 
-I'm open to freelance and permanent work on LLM tools and workflows: [lorandmarton.com](https://lorandmarton.com) · [LinkedIn](https://www.linkedin.com/in/dnarol)
+I'm Lóránd Márton, and I build practical tools with large language models. I'm also a working cinematographer, so I design for people under time pressure: clear at a glance, honest about what it doesn't know, and out of the way.
+
+I designed quota-meter around a problem from my own daily work and developed it with Claude Code.
+
+Open to freelance and permanent roles: [lorandmarton.com](https://lorandmarton.com) · [LinkedIn](https://www.linkedin.com/in/dnarol)
 
 ## License
 
