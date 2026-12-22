@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Warnings and reminders now appear inside Claude Code only. The separate terminal notification is gone.
+- README lists every Claude Code event the plugin handles.
+- Removed an unused link field from offers, and wrote calls in the plain form that Anthropic's directory scanner reads.
+
 ## 0.1.2
 
 - Privacy statement: says that your own `Notification` hooks receive the text of warnings and reminders.
